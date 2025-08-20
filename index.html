@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Horizons - Certificate Verification</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="Favicon.png">
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-10">
+        
+        <!-- Header Section -->
+        <div class="text-center mb-8">
+            <img src="logo.png" alt="New Horizons Logo" class="mx-auto mb-6 w-64 h-auto">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Certificate Verification</h1>
+            <p class="text-gray-500 mt-2">Verify the authenticity of a CCNA certificate from New Horizons.</p>
+        </div>
+
+        <!-- Search Form -->
+        <div class="mb-8">
+            <form id="verificationForm" class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="certificateIdInput" placeholder="Enter Certificate ID (e.g., CCNA-2025-001)" class="flex-grow w-full px-4 py-3 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                <button type="submit" class="w-full sm:w-auto bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200">
+                    Verify
+                </button>
+            </form>
+        </div>
+
+        <!-- Result Display Area -->
+        <div id="resultContainer" class="mt-6">
+            <!-- This is where the certificate details or error messages will be displayed -->
+        </div>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- QR CODE GENERATOR TOOL (Hidden by default) -->
+    <!-- This section is only shown if the URL contains ?tool=generator -->
+    <!-- =================================================================== -->
+    <div id="generatorTool" class="hidden w-full max-w-2xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-10 mt-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Link & QR Code Generator</h1>
+            <p class="text-gray-500 mt-2">Create a verification link and QR code for a certificate ID.</p>
+        </div>
+
+        <div class="mb-6">
+            <label for="generatorIdInput" class="block text-sm font-medium text-gray-700 mb-1">Certificate ID</label>
+            <input type="text" id="generatorIdInput" placeholder="Enter the new Certificate ID" class="w-full px-4 py-3 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+        </div>
+        <button id="generateBtn" class="w-full bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-200">
+            Generate
+        </button>
+
+        <div id="generatorResult" class="mt-8 space-y-6">
+            <!-- Generated link and QR code will appear here -->
+        </div>
+    </div>
+
+
+    <!-- =================================================================== -->
+    <!-- JAVASCRIPT SECTION -->
+    <!-- =================================================================== -->
+    <!-- QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
+
+    <script>
+        // ===================================================================
+        // CERTIFICATE DATABASE
+        // IMPORTANT: Add all your student records here.
+        // Follow the format: 'UNIQUE_ID': { student details }
+        // ===================================================================
+        const certificateDatabase = {
+            'CCNA-2025-001': {
+                name: 'Rahim Ahmed',
+                course: 'CCNA Routing and Switching',
+                issueDate: '2025-08-15',
+                verified: true
+            },
+            'CCNA-2025-002': {
+                name: 'Fatima Chowdhury',
+                course: 'CCNA CyberOps',
+                issueDate: '2025-08-20',
+                verified: true
+            },
+            'CCNA-2025-003': {
+                name: 'Jamal Uddin',
+                course: 'CCNA Routing and Switching',
+                issueDate: '2025-08-22',
+                verified: true
+            }
+            // Add more student records here...
+            // 'CERTIFICATE_ID': { name: 'Student Name', course: 'Course Name', ... },
+        };
+
+        // ===================================================================
+        // MAIN VERIFICATION LOGIC
+        // ===================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const verificationForm = document.getElementById('verificationForm');
+            const certificateIdInput = document.getElementById('certificateIdInput');
+            const resultContainer = document.getElementById('resultContainer');
+
+            // Function to display certificate data
+            const displayCertificate = (data) => {
+                resultContainer.innerHTML = `
+                    <div class="bg-green-50 border-l-4 border-green-500 rounded-r-lg p-6">
+                        <div class="flex items-center mb-4">
+                            <svg class="w-8 h-8 text-green-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <h2 class="text-2xl font-bold text-green-800">Certificate Verified</h2>
+                        </div>
+                        <div class="space-y-3 text-gray-700">
+                            <p><strong>Student Name:</strong> <span class="text-lg">${data.name}</span></p>
+                            <p><strong>Course Title:</strong> <span class="text-lg">${data.course}</span></p>
+                            <p><strong>Date of Issue:</strong> <span class="text-lg">${data.issueDate}</span></p>
+                            <p><strong>Result:</strong> <span class="text-lg font-bold text-green-700">Pass</span></p>
+                        </div>
+                        <p class="text-sm text-green-600 mt-6">This certificate is authentic and has been issued by <strong>New Horizons</strong>.</p>
+                    </div>
+                `;
+            };
+
+            // Function to display an error message
+            const displayError = (id) => {
+                resultContainer.innerHTML = `
+                    <div class="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-6">
+                        <div class="flex items-center mb-2">
+                            <svg class="w-8 h-8 text-red-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <h2 class="text-2xl font-bold text-red-800">Verification Failed</h2>
+                        </div>
+                        <p class="text-gray-700">No record found for Certificate ID: <strong>${id}</strong>. Please check the ID and try again. If the issue persists, contact New Horizons support.</p>
+                    </div>
+                `;
+            };
+
+            // Function to perform the verification
+            const verifyCertificate = (id) => {
+                if (!id) return;
+                const certificateData = certificateDatabase[id.trim().toUpperCase()];
+                if (certificateData && certificateData.verified) {
+                    displayCertificate(certificateData);
+                } else {
+                    displayError(id);
+                }
+            };
+
+            // Handle form submission
+            verificationForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const certId = certificateIdInput.value;
+                verifyCertificate(certId);
+            });
+
+            // Check URL for a certificate ID on page load
+            const urlParams = new URLSearchParams(window.location.search);
+            const certIdFromUrl = urlParams.get('id');
+            if (certIdFromUrl) {
+                certificateIdInput.value = certIdFromUrl;
+                verifyCertificate(certIdFromUrl);
+            }
+            
+            // ===================================================================
+            // GENERATOR TOOL LOGIC
+            // ===================================================================
+            const generatorTool = document.getElementById('generatorTool');
+            if (urlParams.get('tool') === 'generator') {
+                generatorTool.classList.remove('hidden');
+            }
+
+            const generateBtn = document.getElementById('generateBtn');
+            const generatorIdInput = document.getElementById('generatorIdInput');
+            const generatorResult = document.getElementById('generatorResult');
+
+            generateBtn.addEventListener('click', () => {
+                const id = generatorIdInput.value.trim().toUpperCase();
+                if (!id) {
+                    alert('Please enter a Certificate ID.');
+                    return;
+                }
+
+                // Get the base URL without any query parameters
+                const baseUrl = window.location.href.split('?')[0];
+                const verificationLink = `${baseUrl}?id=${id}`;
+
+                generatorResult.innerHTML = `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Verification Link</label>
+                        <input type="text" readonly value="${verificationLink}" class="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md" onclick="this.select()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">QR Code (Right-click to save)</label>
+                        <div id="qrcode" class="flex justify-center p-4 border rounded-lg"></div>
+                    </div>
+                `;
+
+                QRCode.toCanvas(document.getElementById('qrcode'), verificationLink, { width: 256 }, function (error) {
+                    if (error) console.error(error);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
